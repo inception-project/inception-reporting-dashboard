@@ -5,13 +5,22 @@ from inception_reports import cli
 
 @patch("inception_reports.cli.streamlit_cli.main", return_value=7)
 @patch("inception_reports.cli.setup_logging")
-def test_main_launches_manager_dashboard(mock_setup_logging, mock_streamlit_main, monkeypatch):
+def test_main_launches_manager_dashboard(
+    mock_setup_logging, mock_streamlit_main, monkeypatch
+):
     monkeypatch.delenv("INCEPTION_OUTPUT_DIR", raising=False)
     monkeypatch.delenv("INCEPTION_CA_BUNDLE", raising=False)
     monkeypatch.delenv("INCEPTION_VERIFY_SSL", raising=False)
 
     exit_code = cli.main(
-        ["--output", "/tmp/reports", "--ca-bundle", "/tmp/ca.pem", "--verify-ssl", "false"]
+        [
+            "--output",
+            "/tmp/reports",
+            "--ca-bundle",
+            "/tmp/ca.pem",
+            "--verify-ssl",
+            "false",
+        ]
     )
 
     mock_setup_logging.assert_called_once_with(None)

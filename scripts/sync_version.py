@@ -12,6 +12,7 @@ PYPROJECT = ROOT / "pyproject.toml"
 TARGET_FILE = ROOT / "inception_reports" / "dashboard_version.py"
 VERSION_VAR = "DASHBOARD_VERSION"
 
+
 def main():
     if not PYPROJECT.exists():
         print("❌ pyproject.toml not found")
@@ -46,6 +47,7 @@ def main():
         print(f"✅ Synced {VERSION_VAR} -> {version}")
     else:
         print("ℹ️ Version already up to date")
+
 
 if __name__ == "__main__":
     main()
