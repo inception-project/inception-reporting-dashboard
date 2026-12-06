@@ -52,6 +52,10 @@ inception_reports = "inception_reports.__main__:main"
 [project.urls]
 Homepage = "https://github.com/inception-project/inception-reporting-dashboard"
 
+[tool.uv]
+# Same uv locally and in CI, so uv.lock is not rewritten by differing uv versions
+required-version = "==0.13.13"
+
 [tool.taskipy.tasks]
 test = "pytest tests/"
 format = "ruff format inception_reports/ scripts/ tests/"
