@@ -30,6 +30,12 @@ classifiers = [
     "Operating System :: OS Independent",
 ]
 
+[dependency-groups]
+dev = [
+    "pytest>=8.3.5",
+    "ruff~=0.15.12",
+]
+
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["inception_reports"]
