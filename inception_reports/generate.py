@@ -469,7 +469,7 @@ def create_zip_download(reports: list[ExportedProjectData]):
         )
 
 
-def plot_project_progress(project: LoadedProject) -> ExportedProjectData:
+def plot_project_progress(project: LoadedProject, key: str) -> ExportedProjectData:
     """
     Generate a visual representation of project progress based on a DataFrame of log data.
 
@@ -482,6 +482,7 @@ def plot_project_progress(project: LoadedProject) -> ExportedProjectData:
 
     Parameters:
         project (dict): A dict containing project information, namely the name, tags, annotations, and logs.
+        key (str): Prefix for the Streamlit element keys, unique among the projects rendered on the page.
 
     """
 
@@ -517,7 +518,7 @@ def plot_project_progress(project: LoadedProject) -> ExportedProjectData:
         st.session_state["show_only_curated"] = False
 
     render_project_header(project_name, project_tags)
-    render_project_charts(project_data, type_counts, show_only_curated)
+    render_project_charts(project_data, type_counts, show_only_curated, key)
 
     return project_data
 
@@ -539,8 +540,8 @@ def main():
         log.info(
             "Rendering and exporting %s generated project report(s)", len(projects)
         )
-        for project in projects:
-            project_data = plot_project_progress(project)
+        for index, project in enumerate(projects):
+            project_data = plot_project_progress(project, key=f"project-{index}")
             export_data(project_data)
             generated_reports.append(project_data)
         st.write("<hr>", unsafe_allow_html=True)
