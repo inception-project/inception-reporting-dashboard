@@ -65,9 +65,7 @@ def test_read_dir_fetches_snomed_labels_in_api_mode(
                 "source_documents": [
                     {"name": "doc1.txt", "state": "ANNOTATION_IN_PROGRESS"}
                 ],
-                "knowledge_bases": [
-                    {"id": "kb1", "name": "SNOMED", "enabled": True}
-                ],
+                "knowledge_bases": [{"id": "kb1", "name": "SNOMED", "enabled": True}],
                 "layers": [{"features": [{"type": "kb:<ANY>"}]}],
             }
         ),

@@ -32,8 +32,11 @@ classifiers = [
 
 [dependency-groups]
 dev = [
+    "pre-commit>=4",
+    "pyright",
     "pytest>=8.3.5",
     "ruff~=0.15.12",
+    "taskipy",
 ]
 
 [tool.setuptools.packages.find]
@@ -48,3 +51,16 @@ inception_reports = "inception_reports.__main__:main"
 
 [project.urls]
 Homepage = "https://github.com/inception-project/inception-reporting-dashboard"
+
+[tool.taskipy.tasks]
+test = "pytest tests/"
+format = "ruff format inception_reports/ scripts/ tests/"
+format-check = "ruff format --check inception_reports/ scripts/ tests/"
+lint = "ruff check inception_reports/ scripts/ tests/"
+typecheck = "pyright"
+fix = "ruff check --fix inception_reports/ scripts/ tests/"
+code-quality = "task format-check && task lint"
+
+[tool.pyright]
+include = ["inception_reports", "scripts", "tests"]
+typeCheckingMode = "basic"

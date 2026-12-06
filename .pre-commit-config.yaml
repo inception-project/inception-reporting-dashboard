@@ -1,0 +1,17 @@
+# Install once with `uv run pre-commit install`. All hooks run the project's own tool versions
+# from uv.lock through uv, so versions are pinned in one place.
+repos:
+  - repo: local
+    hooks:
+      - id: sync-version
+        name: dashboard version matches pyproject.toml
+        entry: uv run --frozen python scripts/sync_version.py
+        language: system
+        files: ^(pyproject\.toml|inception_reports/dashboard_version\.py)$
+        pass_filenames: false
+      - id: code-quality
+        name: code quality (ruff format, ruff check)
+        entry: uv run --frozen task code-quality
+        language: system
+        types: [python]
+        pass_filenames: false

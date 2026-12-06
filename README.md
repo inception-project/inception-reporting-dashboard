@@ -73,6 +73,26 @@ This package is under active development. If you encounter any bugs or issues, p
 
 We welcome contributions! For details on how to contribute, see our [Contributing Guidelines](CONTRIBUTORS.txt).
 
+### Development Setup
+
+The project uses [uv](https://docs.astral.sh/uv/). To set up a development environment and enable the Git hooks:
+
+```bash
+uv sync --all-groups
+uv run pre-commit install
+```
+
+The pre-commit hooks check that the dashboard version in `inception_reports/dashboard_version.py` matches `pyproject.toml` (updating it if not; stage the updated file and commit again), and run the formatter and linter checks. You can also run the checks by hand:
+
+```bash
+uv run task code-quality  # all checks run on commit
+uv run task lint          # ruff check
+uv run task format-check  # ruff format --check
+uv run task format        # apply ruff formatting
+uv run task test          # pytest
+uv run task typecheck     # pyright
+```
+
 ## License
 
 This project is licensed under the terms of the [LICENSE](LICENSE) file.
