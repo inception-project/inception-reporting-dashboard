@@ -93,6 +93,17 @@ uv run task test          # pytest
 uv run task typecheck     # pyright
 ```
 
+### Release
+
+Between releases, `main` carries a development version such as `1.2.2.dev0`. To make a release:
+
+1. Start the **Prepare release** workflow (Actions → Prepare release → Run workflow) on the branch to release from, usually `main`. Enter the release version (e.g. `1.2.1`). The next development version defaults to the next patch version (e.g. `1.2.2.dev0`); enter a different one if the next release is not a patch release. Tick *Dry run* to check everything without pushing.
+2. The workflow sets the release version in `pyproject.toml`, `uv.lock` and `inception_reports/dashboard_version.py`, runs the linter and tests, commits and tags `v1.2.1`, sets the next development version, commits, pushes, and starts the **Release** workflow on the tag.
+3. The **Release** workflow checks that the tag matches the version in the files, runs the linter and tests, publishes to PyPI, creates the GitHub release with generated notes and pushes the Docker image. The `latest` image tag only moves if the release is the highest version.
+4. Edit the generated release notes on GitHub if needed.
+
+Pushing a `v*` tag by hand also starts the **Release** workflow. To rebuild the Docker image of an existing release, start the **Docker image** workflow on its tag.
+
 ## License
 
 This project is licensed under the terms of the [LICENSE](LICENSE) file.

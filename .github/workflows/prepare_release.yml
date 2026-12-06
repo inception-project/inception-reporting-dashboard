@@ -1,0 +1,149 @@
+name: Prepare release
+
+# Sets the release version, tags it, sets the next development version, pushes both commits and
+# the tag, and starts the release workflow on the tag. Start it on the branch to release from.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Release version, e.g. 1.2.1
+        required: true
+        type: string
+      next-version:
+        description: Next development version (empty = next patch version, e.g. 1.2.2.dev0)
+        required: false
+        type: string
+      dry-run:
+        description: Dry run - prepare everything but do not push or publish
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: release
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      with:
+        fetch-depth: 0
+
+    - name: Set up Python
+      uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+      with:
+        python-version: '3.11'
+
+    - name: Install uv
+      uses: astral-sh/setup-uv@f98e06938123ccabd21905ea5d0069192241f9f1 # v8.3.1
+
+    - name: Check versions
+      id: versions
+      env:
+        VERSION: ${{ inputs.version }}
+        NEXT_VERSION: ${{ inputs.next-version }}
+      run: |
+        if [[ "$GITHUB_REF" != refs/heads/* ]]; then
+          echo "::error::Start this workflow on a branch, not on $GITHUB_REF"
+          exit 1
+        fi
+        if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          echo "::error::Release version must look like 1.2.3, got '$VERSION'"
+          exit 1
+        fi
+        if git rev-parse --quiet --verify "refs/tags/v$VERSION" > /dev/null; then
+          echo "::error::Tag v$VERSION already exists"
+          exit 1
+        fi
+        if [[ -z "$NEXT_VERSION" ]]; then
+          IFS=. read -r major minor patch <<< "$VERSION"
+          NEXT_VERSION="$major.$minor.$((patch + 1)).dev0"
+        fi
+        current_version="$(uv version --short)"
+        uv run --no-project --with packaging python - "$current_version" "$VERSION" "$NEXT_VERSION" <<'EOF'
+        import sys
+        from packaging.version import Version
+
+        current, release, following = (Version(v) for v in sys.argv[1:])
+        if not current < release < following:
+            sys.exit(
+                f"::error::Versions must increase: current {current}, "
+                f"release {release}, next {following}"
+            )
+        EOF
+        echo "Releasing $VERSION (currently $current_version), next version $NEXT_VERSION"
+        echo "next-version=$NEXT_VERSION" >> "$GITHUB_OUTPUT"
+
+    - name: Configure Git
+      run: |
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+    - name: Set release version
+      env:
+        VERSION: ${{ inputs.version }}
+      run: |
+        uv version "$VERSION" --no-sync
+        python scripts/sync_version.py
+
+    - name: Install dependencies
+      run: |
+        uv sync --all-groups --locked
+
+    - name: Lint with ruff
+      run: |
+        uv run task lint
+
+    - name: Check formatting with ruff
+      run: |
+        uv run task format-check
+
+    - name: Run tests
+      run: |
+        uv run task test
+
+    - name: Commit and tag release version
+      env:
+        VERSION: ${{ inputs.version }}
+      run: |
+        git commit --all --message "No issue: Release $VERSION"
+        git tag --annotate "v$VERSION" --message "Release $VERSION"
+
+    - name: Set next development version
+      env:
+        NEXT_VERSION: ${{ steps.versions.outputs.next-version }}
+      run: |
+        uv version "$NEXT_VERSION" --no-sync
+        python scripts/sync_version.py
+        git commit --all --message "No issue: Bump version to $NEXT_VERSION"
+
+    - name: Show result
+      env:
+        VERSION: ${{ inputs.version }}
+      run: |
+        git log --stat --format='%n%h %s' "HEAD~2..HEAD"
+        git show --no-patch "v$VERSION"
+
+    - name: Push commits and tag
+      if: ${{ !inputs.dry-run }}
+      env:
+        VERSION: ${{ inputs.version }}
+      run: |
+        git push --atomic origin "HEAD:refs/heads/$GITHUB_REF_NAME" "refs/tags/v$VERSION"
+
+    # Tags pushed with GITHUB_TOKEN do not trigger workflows, so start the release explicitly.
+    - name: Start release workflow
+      if: ${{ !inputs.dry-run }}
+      env:
+        VERSION: ${{ inputs.version }}
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        gh workflow run release_script.yml --repo "$GITHUB_REPOSITORY" --ref "v$VERSION"
+        echo "Started the release workflow for v$VERSION" >> "$GITHUB_STEP_SUMMARY"
