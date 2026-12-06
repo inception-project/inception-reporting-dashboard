@@ -1,3 +1,5 @@
+from streamlit.testing.v1 import AppTest
+
 from inception_reports.charts import (
     build_annotation_breakdown_figure,
     build_documents_status_figure,
@@ -57,3 +59,22 @@ def test_build_annotation_breakdown_figure_adds_feature_drilldown():
     assert len(figure.data) == 3
     assert figure.layout.title.text == "Types of Annotations (Curated Docs)"
     assert figure.layout.updatemenus[0].buttons[1].label == "Concept"
+
+
+def test_renders_charts_of_projects_with_identical_statistics():
+    def app():
+        from dataclasses import replace
+
+        from inception_reports.charts import render_project_charts
+        from tests.test_charts import _project_data
+
+        for index, name in enumerate(["project.alpha", "project.beta"]):
+            project_data = replace(_project_data(), project_name=name)
+            render_project_charts(
+                project_data, {}, show_only_curated=True, key=f"project-{index}"
+            )
+
+    app_test = AppTest.from_function(app).run()
+
+    assert not app_test.exception
+    assert len(app_test.get("plotly_chart")) == 4

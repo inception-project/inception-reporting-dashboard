@@ -223,12 +223,13 @@ def render_project_charts(
     project_data: ExportedProjectData,
     type_counts: AggregatedTypeCounts,
     show_only_curated: bool,
+    key: str,
 ) -> None:
     pie_chart = build_documents_status_figure(project_data)
     bar_chart = build_annotation_breakdown_figure(type_counts, show_only_curated)
 
     col1, _, col3 = st.columns([1, 0.1, 1])
     with col1:
-        st.plotly_chart(pie_chart)
+        st.plotly_chart(pie_chart, key=f"{key}-documents-status")
     with col3:
-        st.plotly_chart(bar_chart)
+        st.plotly_chart(bar_chart, key=f"{key}-annotation-breakdown")
